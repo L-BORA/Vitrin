@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vitrin — Kitap Kütüphanen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#0A0A0C;--card:#141418;--text:#F4F4F5;--muted:#A1A1AA;--gold:#D4AF37;--gold-grad:linear-gradient(135deg,#E5C158,#B8922A);--border:rgba(255,255,255,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at top,rgba(212,175,55,.06),transparent 60%);pointer-events:none;z-index:-1}
+h1,h2,h3{font-family:'Cormorant Garamond',serif;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes drift{to{transform:translate(-80px,60px)}}
+
+.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 5vw;background:rgba(10,10,12,.7);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Cormorant Garamond',serif;font-size:1.7rem;color:var(--gold);letter-spacing:.1em}
+.navlinks{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--border);border-radius:999px}
+.navlinks button,.altmenu button{padding:8px 16px;border-radius:999px;color:var(--muted);font-size:.9rem;transition:.25s;display:flex;align-items:center}
+.navlinks button:hover{color:var(--text)}
+.navlinks button.aktif{background:var(--text);color:var(--bg)}
+.altmenu{display:none}
+.btn-gold{padding:10px 18px;border-radius:999px;background:var(--gold-grad);color:#0A0A0C;font-weight:600;font-size:.9rem;transition:transform .2s,box-shadow .2s}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 10px 30px -8px var(--gold)}
+.btn-ghost{padding:10px 18px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.03);font-size:.9rem;transition:.2s}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+.rozet{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--gold);color:#0A0A0C;font-size:.7rem;font-weight:700}
+
+.ana{max-width:1280px;margin:0 auto;padding:32px 5vw 90px}
+.etiket{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.bos{color:var(--muted);padding:40px 0;text-align:center}
+.ipucu{font-size:.74rem;color:var(--muted)}
+.alan{background:#0e0e11;border:1px solid var(--border);border-radius:999px;padding:11px 16px;color:var(--text);outline:none;transition:border-color .2s}
+.alan:focus{border-color:var(--gold)}
+
+.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr 240px;gap:40px;align-items:center;padding:44px;border-radius:26px;border:1px solid var(--border);background:linear-gradient(135deg,rgba(20,20,24,.9),rgba(10,10,12,.9));margin-bottom:48px}
+.hero::before{content:'';position:absolute;width:420px;height:420px;right:-120px;top:-160px;border-radius:50%;background:var(--glow);opacity:.22;filter:blur(90px);animation:drift 14s ease-in-out infinite alternate}
+.hero>*{position:relative}
+.hero-baslik{font-size:3.2rem;line-height:1;margin:14px 0 10px}
+.hero-yazar{color:var(--muted);margin-bottom:20px}
+.hero-not{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.3rem;color:#d4d4d8;max-width:520px;margin-bottom:24px}
+.hero-alt{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:.9rem}
+.hero-kapak{width:240px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding:28px}.hero-kapak{width:180px;margin:auto}.hero-baslik{font-size:2.3rem}}
+
+.baslik-satir{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px}
+.baslik-satir h2{font-size:2rem}
+.arama{width:min(420px,100%);margin-bottom:24px;display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px}
+.chip{padding:8px 16px;border-radius:999px;border:1px solid var(--border);color:var(--muted);font-size:.85rem;transition:.25s;background:var(--card)}
+.chip:hover{color:var(--text)}
+.chip.aktif{background:var(--gold);color:#0A0A0C;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:30px}
+
+/* Kart: 3D sıralama kapalı, not kapağın üstünde ayrı bir katman */
+.kitap{position:relative;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--border);cursor:pointer;transition:transform .15s ease-out,box-shadow .4s,border-color .4s;will-change:transform}
+.kitap:hover{box-shadow:0 30px 60px -25px var(--glow);border-color:rgba(255,255,255,.16)}
+.cover{position:relative;aspect-ratio:2/3;border-radius:10px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;transition:filter .3s,opacity .3s}
+.cover::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.18),transparent 45%);pointer-events:none}
+.cover .t{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:700;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.cover .a{font-size:.72rem;opacity:.85;margin-top:6px}
+.cover.satildi{filter:grayscale(.7);opacity:.55}
+.badge{position:absolute;top:10px;left:10px;z-index:1;font-size:.66rem;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);border:1px solid var(--border);letter-spacing:.02em}
+.badge.satilik{color:var(--gold);border-color:rgba(212,175,55,.45)}
+.badge.takas{color:#7dd3fc;border-color:rgba(125,211,252,.45)}
+.badge.satildi{color:#fca5a5;border-color:rgba(252,165,165,.4)}
+.kitap-alt{margin-top:12px;height:22px}
+.yildiz{color:var(--gold);font-size:.8rem;letter-spacing:.1em}
+.not{position:absolute;z-index:3;left:22px;right:22px;bottom:22px;margin:0;padding:10px 12px;border-radius:12px;background:rgba(10,10,12,.92);backdrop-filter:blur(8px);border:1px solid var(--border);font-size:.8rem;color:var(--muted);line-height:1.4;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
+.kitap:hover .not{opacity:1;transform:none}
+
+/* Hover: kapak bulanıklaşır, ortada kitap bilgisi çıkar */
+.kitap-info{position:absolute;top:14px;left:14px;right:14px;aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:18px;border-radius:10px;color:#F4F4F5;opacity:0;transform:scale(.96);transition:opacity .4s ease,transform .4s ease;pointer-events:none;z-index:4}
+.kitap-info .ki-baslik{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;line-height:1.1}
+.kitap-info .ki-yazar{font-size:.78rem;color:#d4d4d8}
+.kitap-info .yildiz{font-size:.85rem}
+.kitap-info .ki-not{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1rem;line-height:1.35;color:#e4e4e7;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+.kitap:hover .kitap-info{opacity:1;transform:none}
+.kitap:hover .cover{filter:blur(7px) brightness(.45)}
+.kitap:hover .cover.satildi{filter:blur(7px) grayscale(.7) brightness(.45)}
+.kitap:hover .cover .badge,.kitap:hover .cover .t,.kitap:hover .cover .a{opacity:0;transition:opacity .25s}
+.cover .badge,.cover .t,.cover .a{transition:opacity .25s}
+
+/* Raf (sürüklenebilir) */
+.raf{display:flex;gap:22px;overflow-x:auto;padding:22px 6px 0;margin-top:20px;border-bottom:10px solid #1d1a14;box-shadow:0 14px 0 -6px rgba(0,0,0,.45);scroll-snap-type:x proximity}
+.raf-item{flex:none;width:190px;cursor:grab;scroll-snap-align:start;padding-bottom:6px}
+.raf-item:active{cursor:grabbing}
+.raf-ipucu{margin-top:14px}
+
+.profil{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;padding:32px;border-radius:24px;background:var(--card);border:1px solid var(--border);margin-bottom:28px}
+.avatar{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#6b4f12);display:grid;place-items:center;font-family:'Cormorant Garamond',serif;font-size:2.4rem;color:#0A0A0C;font-weight:700;flex:none}
+.avatar.kucuk{width:40px;height:40px;font-size:1.1rem}
+.profil h1{font-size:2.2rem}
+.kullanici{color:var(--gold);font-size:.85rem;margin-top:2px}
+.bio{color:var(--muted);margin-top:8px;max-width:420px}
+.profil-sag{display:flex;flex-direction:column;align-items:flex-end;gap:14px;min-width:260px}
+.eylem-satir{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hedef{width:100%}
+.hedef-ust{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+.hedef-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.hedef-dolu{height:100%;border-radius:999px;background:var(--gold-grad)}
+.temalar{display:flex;gap:8px;align-items:center;font-size:.8rem;color:var(--muted)}
+.tema-btn{width:24px;height:24px;border-radius:50%;border:2px solid transparent;transition:transform .2s}
+.tema-btn:hover{transform:scale(1.15)}
+.tema-btn.aktif{border-color:#fff}
+.istatistik{display:flex;gap:26px}
+.istatistik div{text-align:center}
+.istatistik strong{display:block;font-family:'Cormorant Garamond',serif;font-size:1.9rem}
+.istatistik span{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+@media(max-width:760px){.profil{grid-template-columns:1fr;text-align:center;justify-items:center}.profil-sag{align-items:center;min-width:0;width:100%}.eylem-satir{justify-content:center}.istatistik{justify-content:center;gap:18px;flex-wrap:wrap}.bio{margin-inline:auto}}
+
+.tabs{position:relative;display:inline-flex;max-width:100%;overflow-x:auto;gap:4px;padding:4px;background:var(--card);border:1px solid var(--border);border-radius:999px}
+.tabs button{position:relative;z-index:1;padding:9px 16px;border-radius:999px;color:var(--muted);font-size:.88rem;white-space:nowrap;transition:color .3s}
+.tabs button.aktif{color:var(--text)}
+.tab-ind{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.1);z-index:-1}
+
+.yeni-kol{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0 8px}
+.koleksiyon-blok{margin-top:44px}
+.koleksiyon-blok h3{font-size:1.7rem}
+.koleksiyon-blok small{color:var(--muted)}
+.koleksiyon-blok .grid{margin-top:20px}
+
+.modal-bg{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px)}
+.modal{width:100%;max-width:780px;max-height:90vh;overflow:auto;border-radius:22px;background:rgba(20,20,24,.94);border:1px solid var(--border);box-shadow:0 40px 80px -20px #000}
+.modal-body{display:grid;grid-template-columns:240px 1fr;gap:30px;padding:28px}
+.detay-metin{display:flex;flex-direction:column;gap:10px;min-width:0}
+.detay-baslik{font-size:2.2rem;line-height:1.05}
+.yazar{color:var(--muted)}
+.alinti{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.25rem;line-height:1.4;padding-left:16px;border-left:2px solid var(--gold);margin:10px 0}
+.eylemler{display:flex;gap:10px;flex-wrap:wrap;padding-top:6px}
+.detay-satir{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.detay-satir select,.detay-satir input{background:#0e0e11;border:1px solid var(--border);border-radius:999px;padding:9px 14px;color:var(--text);outline:none;min-width:0}
+.not-liste{display:flex;flex-direction:column;gap:8px;font-size:.88rem;color:#d4d4d8}
+.not-liste div{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border)}
+.ortak{font-size:.85rem;color:var(--muted);padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.kapat{align-self:flex-start;color:var(--muted);font-size:.85rem;margin-top:6px}
+@media(max-width:700px){.modal-body{grid-template-columns:1fr}.modal-body .cover{width:170px;margin:auto}}
+
+.form{padding:28px;display:flex;flex-direction:column;gap:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;color:var(--muted)}
+.form .tam{grid-column:1/-1}
+.form input,.form select,.form textarea{background:#0e0e11;border:1px solid var(--border);border-radius:12px;padding:11px 13px;color:var(--text);outline:none;transition:border-color .2s}
+.form input:focus,.form select:focus,.form textarea:focus{border-color:var(--gold)}
+.sonuc{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--border);text-align:left;transition:background .2s}
+.sonuc:hover{background:rgba(255,255,255,.09)}
+.sonuc img{width:36px;height:52px;object-fit:cover;border-radius:4px;flex:none}
+.sonuc-kapak-yok{width:36px;height:52px;border-radius:4px;flex:none;background:#222}
+.sonuc small{display:block;color:var(--muted);font-size:.74rem}
+.isbn-satir{display:flex;gap:8px}
+.isbn-satir input{flex:1}
+.renk-sec{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;flex-wrap:wrap}
+.renk{width:26px;height:26px;border-radius:50%;border:2px solid transparent;transition:transform .2s}
+.renk:hover{transform:scale(1.15)}
+.renk.aktif{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}}
+
+.sergi{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:20px;background:radial-gradient(circle at center,#1c1c22,#040405)}
+.sergi-kapat{position:absolute;top:18px;right:22px;font-size:1.4rem;color:var(--muted)}
+.sergi-kart{width:min(300px,70vw);perspective:900px}
+.sergi-kart .cover{box-shadow:0 40px 80px -20px var(--glow)}
+.sergi-metin{text-align:center;max-width:420px}
+.sergi-metin h2{font-size:2rem}
+.sergi-metin p{color:var(--muted);font-style:italic;margin:8px 0}
+.sergi-ok{display:flex;gap:14px;align-items:center}
+.sergi-ok button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.04);font-size:1.1rem}
+.sergi-ok button:hover{background:rgba(255,255,255,.1)}
+.sergi-ok button:disabled{opacity:.3;cursor:default}
+/* Raylı sergi: tüm kitaplar yan yana, aktif olan ortada ve aydınlık */
+.sergi-raf{position:relative;width:100%;height:min(480px,60vh);overflow:hidden;touch-action:pan-y}
+/* Altta film şeridi (öne çıkanlar gibi) */
+.sergi-serit{position:relative;display:flex;gap:12px;align-items:center;overflow-x:auto;width:min(720px,92vw);padding:12px 24px;scroll-behavior:smooth;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.sergi-serit::-webkit-scrollbar{display:none}
+.sergi-serit>:first-child{margin-left:auto}
+.sergi-serit>:last-child{margin-right:auto}
+.serit-oge{flex:none;width:60px;height:88px;border-radius:12px;padding:0;border:2px solid transparent;opacity:.4;transition:opacity .3s,border-color .3s,transform .3s;overflow:hidden}
+.serit-oge:hover{opacity:.8}
+.serit-oge.aktif{opacity:1;border-color:var(--gold);transform:scale(1.08)}
+.serit-kapak{display:block;width:100%;height:100%}
+/* Diğer ekranlardaki kart görünümü, hover efekti olmadan */
+.kart{position:relative;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--border);box-shadow:0 30px 60px -30px var(--glow)}
+.kart .cover{transform:none}
+.sergi-iz{position:absolute;top:0;bottom:0;left:50%;margin-left:-120px}
+.sergi-slot{position:absolute;top:0;bottom:0;display:flex;align-items:center;cursor:pointer}
+.sergi-metin .sergi-yazar{color:var(--muted);font-size:.9rem;margin-top:4px}
+.sergi-metin .sergi-not{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.2rem;color:#d4d4d8;margin:10px 0}
+
+.toast{position:fixed;bottom:26px;left:0;right:0;margin:0 auto;width:max-content;max-width:90vw;z-index:200;padding:12px 22px;border-radius:999px;background:var(--text);color:var(--bg);font-size:.88rem;font-weight:500}
+
+.dm{display:grid;grid-template-columns:280px 1fr;height:72vh;min-height:460px;border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--border)}
+.dm-liste{border-right:1px solid var(--border);overflow-y:auto}
+.dm-baslik{padding:22px 20px 14px;font-family:'Cormorant Garamond',serif;font-size:1.5rem}
+.dm-kisi{width:100%;display:flex;gap:12px;align-items:center;padding:12px 18px;text-align:left;transition:background .2s}
+.dm-kisi:hover{background:rgba(255,255,255,.03)}
+.dm-kisi.aktif{background:rgba(255,255,255,.07)}
+.dm-kisi>div:last-child{min-width:0;flex:1}
+.isim{font-size:.9rem;font-weight:600;display:flex;align-items:center}
+.onizleme{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.dm-sohbet{display:flex;flex-direction:column;min-width:0}
+.dm-sohbet .bos{margin:auto}
+.sohbet-baslik{padding:18px 24px;border-bottom:1px solid var(--border);font-weight:600}
+.sohbet-baslik span{color:var(--muted);font-weight:400;font-size:.82rem;margin-left:8px}
+.mesaj-alani{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.satir{display:flex}
+.satir.benim{justify-content:flex-end}
+.baloncuk{max-width:75%;padding:10px 14px;border-radius:18px;background:rgba(255,255,255,.07);font-size:.92rem;line-height:1.45}
+.satir.benim .baloncuk{background:var(--text);color:var(--bg);border-bottom-right-radius:6px}
+.mini{display:flex;gap:10px;align-items:center;margin-top:6px;padding:8px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--border);text-align:left;color:var(--text)}
+.mini small{display:block;color:var(--muted);font-size:.74rem}
+.mini-kapak{width:34px;height:50px;border-radius:4px;flex:none}
+.teklif{margin-top:6px;padding:10px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--border)}
+.teklif-baslik{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.teklif-kitaplar{display:flex;align-items:center;gap:8px;margin-top:6px}
+.durum-pill{display:inline-block;margin-top:8px;font-size:.72rem;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.durum-pill.kabul{color:#86efac;border-color:rgba(134,239,172,.4)}
+.durum-pill.red{color:#fca5a5;border-color:rgba(252,165,165,.4)}
+.mesaj-form{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--border)}
+.mesaj-form input{flex:1;padding:12px 16px;border-radius:999px;background:#0e0e11;border:1px solid var(--border);color:var(--text);outline:none}
+.mesaj-form input:focus{border-color:var(--gold)}
+
+@media(max-width:700px){
+  .navlinks{display:none}
+  .altmenu{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;justify-content:space-around;background:rgba(10,10,12,.94);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .altmenu button{flex-direction:column;gap:2px;font-size:.72rem;padding:6px 12px}
+  .altmenu button.aktif{color:var(--gold)}
+  .ana{padding-bottom:110px}
+  .toast{bottom:90px}
+  .dm{grid-template-columns:1fr;height:auto}
+  .dm-liste{max-height:220px;border-right:none;border-bottom:1px solid var(--border)}
+  .mesaj-alani{min-height:340px}
+  .onizleme{max-width:240px}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/framer-motion@11/dist/framer-motion.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+const { motion, AnimatePresence, Reorder } = window.Motion;
+
+/* ---------- Veri ---------- */
+const KULLANICI = {
+  me:{id:'me',ad:'Sen',kullanici:'@benim.rafim',bio:'Sessiz okumalar, uzun kahveler.'},
+  elif:{id:'elif',ad:'Elif Yıldız',kullanici:'@elif.raf',bio:'Dostoyevski ve bilim kurgu arasında gidip geliyorum.'},
+  mert:{id:'mert',ad:'Mert Aksoy',kullanici:'@mert.okur',bio:'Sayfa sayısına bakmadan kitap alırım.'},
+  zeynep:{id:'zeynep',ad:'Zeynep Kaya',kullanici:'@zeynep.satir',bio:'Her kitabın bir notu var.'},
+};
+
+const SEED_KITAP = [
+  {id:1,sahip:'me',baslik:'Suç ve Ceza',yazar:'Fyodor Dostoyevski',tur:'Klasikler',renk:'#7a1f2b',durum:'vitrin',fiyat:0,kapak:'',sayfa:671,okundu:true,yil:2025,notlar:[],not:'Raskolnikov’un iç çatışması her sayfada bir şey daha açıyor.',puan:5},
+  {id:2,sahip:'me',baslik:'Sefiller',yazar:'Victor Hugo',tur:'Klasikler',renk:'#3d4a2b',durum:'satilik',fiyat:320,kapak:'',sayfa:1463,okundu:true,yil:2026,notlar:[],not:'Ciltli baskısı çok güzel, kenarları hafif sararmış.',puan:4},
+  {id:3,sahip:'me',baslik:'Vakıf',yazar:'Isaac Asimov',tur:'Bilim Kurgu',renk:'#1f3a5f',durum:'takas',fiyat:0,kapak:'',sayfa:255,okundu:true,yil:2026,notlar:[],not:'Seldon planını ilk okuduğumda kafam almıştı.',puan:4},
+  {id:4,sahip:'me',baslik:'Simyacı',yazar:'Paulo Coelho',tur:'Roman',renk:'#8a6d1f',durum:'vitrin',fiyat:0,kapak:'',sayfa:208,okundu:true,yil:2026,notlar:[],not:'Hafif ama içinde bir yerde kalıyor.',puan:3},
+  {id:5,sahip:'elif',baslik:'Dune',yazar:'Frank Herbert',tur:'Bilim Kurgu',renk:'#2e4d3f',durum:'vitrin',fiyat:0,kapak:'',sayfa:688,okundu:true,yil:2026,notlar:[],not:'Kum gezegeninde kaybolmak gibi bir okuma.',puan:5},
+  {id:6,sahip:'elif',baslik:'Yabancı',yazar:'Albert Camus',tur:'Felsefe',renk:'#2b2b33',durum:'satilik',fiyat:180,kapak:'',sayfa:123,okundu:true,yil:2026,notlar:[],not:'Kısa ama her okumada başka bir şey söylüyor.',puan:4},
+  {id:7,sahip:'elif',baslik:'Yüzyıllık Yalnızlık',yazar:'Gabriel García Márquez',tur:'Roman',renk:'#5c2e3b',durum:'takas',fiyat:0,kapak:'',sayfa:471,okundu:true,yil:2025,notlar:[],not:'Ailenin soy ağacını çizerek okudum.',puan:5},
+  {id:8,sahip:'mert',baslik:'Gülün Adı',yazar:'Umberto Eco',tur:'Roman',renk:'#4a3520',durum:'satilik',fiyat:275,kapak:'',sayfa:504,okundu:true,yil:2026,notlar:[],not:'Kütüphane sahneleri unutulmaz.',puan:4},
+  {id:9,sahip:'mert',baslik:'Zamanın Kısa Tarihi',yazar:'Stephen Hawking',tur:'Bilim',renk:'#1d3b4a',durum:'vitrin',fiyat:0,kapak:'',sayfa:212,okundu:true,yil:2026,notlar:[],not:'Bölümler kısa, ama her biri ayrı bir düşünce.',puan:4},
+  {id:10,sahip:'zeynep',baslik:'Tutunamayanlar',yazar:'Oğuz Atay',tur:'Roman',renk:'#2f4f4f',durum:'vitrin',fiyat:0,kapak:'',sayfa:591,okundu:true,yil:2026,notlar:[],not:'Turgut Özben hep aklımda.',puan:5},
+  {id:11,sahip:'zeynep',baslik:'Kafka Sahili',yazar:'Haruki Murakami',tur:'Roman',renk:'#1b2a4a',durum:'takas',fiyat:0,kapak:'',sayfa:505,okundu:false,yil:null,notlar:[],not:'Kedilerle konuşan adam sahnesi bir ömür sürüyor.',puan:4},
+  {id:12,sahip:'zeynep',baslik:'Sokrates’in Savunması',yazar:'Platon',tur:'Felsefe',renk:'#5a4a2a',durum:'satilik',fiyat:120,kapak:'',sayfa:80,okundu:true,yil:2026,notlar:[],not:'Kısa, keskin, rahatsız edici.',puan:4},
+  {id:13,sahip:'zeynep',baslik:'Dune',yazar:'Frank Herbert',tur:'Bilim Kurgu',renk:'#4d3a1f',durum:'takas',fiyat:0,kapak:'',sayfa:688,okundu:true,yil:2026,notlar:[],not:'Çöl gezegeninin ruhu bende kaldı.',puan:5},
+];
+
+const SEED_MESAJ = {
+  elif:[{from:'elif',metin:'Dune’u bitirdin mi?'},{from:'me',metin:'Bitirdim, ikinci kitabı da alacağım.'}],
+  zeynep:[{from:'zeynep',metin:'Tutunamayanlar’ı yeniden okumanı öneririm.'}],
+  mert:[],
+};
+const SEED_KOLEKSIYON = [
+  {id:'c1',ad:'Dark Academia Favorites',kitapIds:[1,4]},
+  {id:'c2',ad:'Kışlık Okumalar',kitapIds:[2,3]},
+];
+const SEED_GORULDU = {elif:1, zeynep:0, mert:0};
+const SEED_PROFIL = {...KULLANICI.me, hedef:24};
+
+/* Demo ISBN veritabanı: gerçek servis değil, sunum için sabit veri */
+const ISBN_DB = {
+  '9789750719387':{baslik:'Kürk Mantolu Madonna',yazar:'Sabahattin Ali',tur:'Roman',sayfa:176,renk:'#5c2e3b'},
+  '9789750718533':{baslik:'İnce Memed',yazar:'Yaşar Kemal',tur:'Roman',sayfa:410,renk:'#2e4d3f'},
+  '9780141439518':{baslik:'Gurur ve Önyargı',yazar:'Jane Austen',tur:'Roman',sayfa:432,renk:'#8a6d1f'},
+};
+
+const TEMALAR = {
+  altin:{ad:'Altın', c:'#D4AF37', g:'linear-gradient(135deg,#E5C158,#B8922A)', renk:'linear-gradient(135deg,#E5C158,#B8922A)'},
+  gumus:{ad:'Gümüş', c:'#C9CED6', g:'linear-gradient(135deg,#E4E8EE,#9AA3AF)', renk:'linear-gradient(135deg,#E4E8EE,#9AA3AF)'},
+  bordo:{ad:'Bordo', c:'#B5485A', g:'linear-gradient(135deg,#D46A7A,#8E2A3A)', renk:'linear-gradient(135deg,#D46A7A,#8E2A3A)'},
+};
+const FILTRELER = ['Tümü','Satılık','Takas','Klasikler','Felsefe','Bilim Kurgu','Roman','Bilim'];
+const TURLER = ['Klasikler','Felsefe','Bilim Kurgu','Roman','Bilim'];
+const RENKLER = ['#7a1f2b','#1f3a5f','#2e4d3f','#8a6d1f','#2b2b33','#5c2e3b'];
+const CEVAPLAR = [
+  'Harika bir seçim! En çok hangi bölümü sevdin?',
+  'Takas düşünür müsün? Sende ne var?',
+  'Fiyat konusunda konuşabiliriz, mesaj at yeter.',
+  'Bu kitabı bende de uzun süre tuttum, sormak istediğin bir şey var mı?',
+];
+const KISI_IDLERI = ['elif','mert','zeynep'];
+const DURUM_ETIKET = {beklemede:'Yanıt bekleniyor', kabul:'Kabul edildi', red:'Reddedildi'};
+
+/* ---------- Yardımcılar ---------- */
+function yukle(anahtar, varsayilan){
+  try{ const v = localStorage.getItem(anahtar); return v ? JSON.parse(v) : varsayilan; }
+  catch(e){ return varsayilan; }
+}
+function kaydet(anahtar, veri){
+  try{ localStorage.setItem(anahtar, JSON.stringify(veri)); }catch(e){}
+}
+function sahipAdi(id, profil){ return id==='me' ? profil.ad : KULLANICI[id].ad; }
+function filtreUygula(k, f){
+  if(f==='Tümü') return true;
+  if(f==='Satılık') return k.durum==='satilik';
+  if(f==='Takas') return k.durum==='takas';
+  return k.tur===f;
+}
+function durumEtiket(k){
+  if(k.durum==='satilik') return `Satılık • ₺${k.fiyat}`;
+  if(k.durum==='takas') return 'Takas';
+  if(k.durum==='satildi') return 'Satıldı';
+  return 'Vitrin';
+}
+function yildizlar(n){ return '★'.repeat(n) + '☆'.repeat(5-n); }
+function sirala(liste, ids){
+  return [...liste].sort((a,b) => {
+    const ia = ids.indexOf(a.id), ib = ids.indexOf(b.id);
+    return (ia<0?1e6:ia) - (ib<0?1e6:ib);
+  });
+}
+function hashGorunum(){
+  const h = window.location.hash;
+  if(h.includes('mesajlar')) return 'mesajlar';
+  if(h.includes('vitrin')) return 'vitrin';
+  return 'kesif';
+}
+
+/* ---------- Bileşenler ---------- */
+function Kapak({k}){
+  const stil = k.kapak
+    ? {backgroundImage:`url(${k.kapak})`, backgroundSize:'cover', backgroundPosition:'center'}
+    : {background:`linear-gradient(160deg, ${k.renk} 0%, #0A0A0C 120%)`};
+  return (
+    <div className={`cover ${k.durum==='satildi'?'satildi':''}`} style={{...stil, boxShadow:`0 20px 40px -18px ${k.renk}`}}>
+      <span className={`badge ${k.durum}`}>{durumEtiket(k)}</span>
+      <div className="t">{k.baslik}</div>
+      <div className="a">{k.yazar}</div>
+    </div>
+  );
+}
+
+function MiniKitap({k, onAc}){
+  return (
+    <button className="mini" onClick={()=>onAc(k)}>
+      <span className="mini-kapak"
+        style={{background: k.kapak ? `url(${k.kapak}) center/cover` : `linear-gradient(160deg, ${k.renk}, #0A0A0C)`}}/>
+      <span><strong>{k.baslik}</strong><small>{k.yazar}</small></span>
+    </button>
+  );
+}
+
+function KitapKarti({k, sira, onAc}){
+  const ref = useRef(null);
+  function hareket(e){
+    const r = ref.current.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    ref.current.style.transform = `perspective(900px) rotateY(${x*14}deg) rotateX(${-y*14}deg) translateY(-6px)`;
+  }
+  function birak(){ ref.current.style.transform = ''; }
+  return (
+    <motion.div layout
+      initial={{opacity:0, y:22}} animate={{opacity:1, y:0}} exit={{opacity:0, scale:.94}}
+      transition={{duration:.5, delay:Math.min(sira*0.06, 0.6), ease:[.2,.7,.2,1]}}>
+      <div className="kitap" ref={ref} style={{'--glow':k.renk}}
+        onMouseMove={hareket} onMouseLeave={birak} onClick={()=>onAc(k)}>
+        <Kapak k={k}/>
+        <div className="kitap-alt"><div className="yildiz">{yildizlar(k.puan)}</div></div>
+        <div className="kitap-info">
+          <div className="ki-baslik">{k.baslik}</div>
+          <div className="ki-yazar">{k.yazar}</div>
+          <div className="yildiz">{yildizlar(k.puan)}</div>
+          <div className="ki-not">“{k.not}”</div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function Kesif({kitaplar, onAc}){
+  const [filtre, setFiltre] = useState('Tümü');
+  const [q, setQ] = useState('');
+  const herkes = kitaplar.filter(k => k.sahip !== 'me');
+  const aranan = q.trim().toLowerCase();
+  const liste = herkes
+    .filter(k => filtreUygula(k, filtre))
+    .filter(k => !aranan || [k.baslik, k.yazar, KULLANICI[k.sahip].ad].some(s => s.toLowerCase().includes(aranan)));
+  const gunun = herkes.find(k => k.durum === 'satilik') || herkes[0];
+  return (
+    <div>
+      {gunun && (
+        <motion.section className="hero" style={{'--glow':gunun.renk}}
+          initial={{opacity:0, y:18}} animate={{opacity:1, y:0}} transition={{duration:.7}}>
+          <div>
+            <div className="etiket">Günün kitabı</div>
+            <h1 className="hero-baslik">{gunun.baslik}</h1>
+            <p className="hero-yazar">{gunun.yazar}</p>
+            <p className="hero-not">“{gunun.not}”</p>
+            <div className="hero-alt">
+              <span>{KULLANICI[gunun.sahip].ad}’in rafında</span>
+              <button className="btn-ghost" onClick={()=>onAc(gunun)}>İncele</button>
+            </div>
+          </div>
+          <div className="hero-kapak"><Kapak k={gunun}/></div>
+        </motion.section>
+      )}
+      <div className="baslik-satir"><h2>Keşfet</h2></div>
+      <input className="alan arama" value={q} onChange={e=>setQ(e.target.value)}
+        placeholder="Kitap, yazar veya kişi ara..." />
+      <div className="chips">
+        {FILTRELER.map(f => (
+          <button key={f} className={`chip ${filtre===f?'aktif':''}`} onClick={()=>setFiltre(f)}>{f}</button>
+        ))}
+      </div>
+      <div className="grid">
+        <AnimatePresence>
+          {liste.map((k,i) => <KitapKarti key={k.id} k={k} sira={i} onAc={onAc}/>)}
+        </AnimatePresence>
+      </div>
+      {liste.length === 0 && <p className="bos">Aramana uyan kitap bulunamadı.</p>}
+    </div>
+  );
+}
+
+function Vitrin({kitaplar, profil, vitrinListe, koleksiyonlar, kayitli, tema, onTema, onAc, onProfilAc, onKoleksiyonOlustur, onSira, onSergi, onPaylas}){
+  const benim = kitaplar.filter(k => k.sahip === 'me');
+  const kaydedilenler = kitaplar.filter(k => kayitli.includes(k.id));
+  const [sekme, setSekme] = useState('tumu');
+  const [yeniAd, setYeniAd] = useState('');
+  const sekmeler = [
+    ['tumu','Tüm Kitaplar'],['satilik','Satılık Raf'],['takas','Takas Rafı'],
+    ['vitrin','Vitrin Rafı'],['koleksiyon','Koleksiyonlar'],['kaydedilen','Kaydettiklerim'],
+  ];
+  const okunanBuYil = benim.filter(k => k.okundu && k.yil === 2026).length;
+  const hedef = profil.hedef || 24;
+  const yuzde = Math.min(100, Math.round(okunanBuYil / hedef * 100));
+  const istatistik = [
+    ['Kitap', benim.length],
+    ['Bu yıl okunan', okunanBuYil],
+    ['Toplam sayfa', benim.filter(k => k.okundu).reduce((t,k) => t + (k.sayfa||0), 0).toLocaleString('tr-TR')],
+    ['Takipçi', 128],
+  ];
+
+  function koleksiyonGonder(e){
+    e.preventDefault();
+    if(!yeniAd.trim()) return;
+    onKoleksiyonOlustur(yeniAd.trim());
+    setYeniAd('');
+  }
+
+  let icerik;
+  if(sekme === 'vitrin'){
+    icerik = (
+      <>
+        <Reorder.Group as="div" axis="x" values={vitrinListe} onReorder={yeni => onSira(yeni.map(k => k.id))} className="raf">
+          {vitrinListe.map(k => (
+            <Reorder.Item key={k.id} value={k} className="raf-item">
+              <KitapKarti k={k} sira={0} onAc={onAc}/>
+            </Reorder.Item>
+          ))}
+        </Reorder.Group>
+        {vitrinListe.length === 0 && <p className="bos">Vitrin rafında henüz kitap yok.</p>}
+        {vitrinListe.length > 1 && <p className="ipucu raf-ipucu">Kitapları sürükleyerek rafta yerlerini değiştirebilirsin.</p>}
+      </>
+    );
+  } else if(sekme === 'koleksiyon'){
+    icerik = (
+      <>
+        <form className="yeni-kol" onSubmit={koleksiyonGonder}>
+          <input className="alan" value={yeniAd} onChange={e=>setYeniAd(e.target.value)} placeholder="Yeni koleksiyonun adı" />
+          <button className="btn-gold" type="submit">Koleksiyon oluştur</button>
+        </form>
+        {koleksiyonlar.map(c => {
+          const ks = kitaplar.filter(k => c.kitapIds.includes(k.id));
+          return (
+            <div className="koleksiyon-blok" key={c.id}>
+              <h3>{c.ad}</h3>
+              <small>{ks.length} kitap</small>
+              <div className="grid">
+                <AnimatePresence>{ks.map((k,i) => <KitapKarti key={k.id} k={k} sira={i} onAc={onAc}/>)}</AnimatePresence>
+              </div>
+              {ks.length === 0 && <p className="ipucu" style={{marginTop:14}}>Bu koleksiyonda henüz kitap yok. Bir kitabın detayından ekleyebilirsin.</p>}
+            </div>
+          );
+        })}
+      </>
+    );
+  } else {
+    const liste = sekme === 'kaydedilen' ? kaydedilenler
+      : benim.filter(k => sekme === 'tumu' || k.durum === sekme);
+    icerik = (
+      <>
+        <div className="grid" style={{marginTop:28}}>
+          <AnimatePresence>{liste.map((k,i) => <KitapKarti key={k.id} k={k} sira={i} onAc={onAc}/>)}</AnimatePresence>
+        </div>
+        {liste.length === 0 && (
+          <p className="bos">{sekme==='kaydedilen' ? 'Henüz kaydettiğin bir kitap yok.' : 'Bu rafta henüz kitap yok.'}</p>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div>
+      <section className="profil fade-up">
+        <div className="avatar">{profil.ad[0]}</div>
+        <div>
+          <h1>{profil.ad}</h1>
+          <div className="kullanici">{profil.kullanici}</div>
+          <p className="bio">{profil.bio}</p>
+        </div>
+        <div className="profil-sag">
+          <div className="eylem-satir">
+            <button className="btn-ghost" onClick={onProfilAc}>Profili düzenle</button>
+            <button className="btn-ghost" onClick={onSergi}>Sergi modu</button>
+            <button className="btn-ghost" onClick={onPaylas}>Bağlantıyı paylaş</button>
+          </div>
+          <div className="hedef">
+            <div className="hedef-ust"><span>2026 okuma hedefi</span><span>{okunanBuYil} / {hedef}</span></div>
+            <div className="hedef-bar">
+              <motion.div className="hedef-dolu" initial={{width:0}} animate={{width:`${yuzde}%`}} transition={{duration:1.1, ease:'easeOut'}}/>
+            </div>
+          </div>
+          <div className="temalar">
+            Tema
+            {Object.entries(TEMALAR).map(([k,t]) => (
+              <button key={k} className={`tema-btn ${tema===k?'aktif':''}`} title={t.ad}
+                style={{background:t.renk}} onClick={()=>onTema(k)} />
+            ))}
+          </div>
+          <div className="istatistik">
+            {istatistik.map(([e,d]) => <div key={e}><strong>{d}</strong><span>{e}</span></div>)}
+          </div>
+        </div>
+      </section>
+
+      <div className="tabs">
+        {sekmeler.map(([k,l]) => (
+          <button key={k} className={sekme===k?'aktif':''} onClick={()=>setSekme(k)}>
+            {sekme===k && <motion.span layoutId="tabInd" className="tab-ind" transition={{type:'spring', stiffness:380, damping:34}}/>}
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {icerik}
+    </div>
+  );
+}
+
+function Detay({k, kitaplar, profil, begendi, kayitli, koleksiyonlar, onBegen, onKaydet, onKoleksiyonaEkle, onGuncelle, onNotEkle, onTeklif, onKapat, onSor, onSil}){
+  useEffect(()=>{
+    const f = e => { if(e.key==='Escape') onKapat(); };
+    window.addEventListener('keydown', f);
+    return ()=> window.removeEventListener('keydown', f);
+  },[onKapat]);
+
+  const benim = k.sahip === 'me';
+  const [durum, setDurum] = useState(k.durum);
+  const [fiyat, setFiyat] = useState(k.fiyat || '');
+  const [not, setNot] = useState('');
+  const [teklifAcik, setTeklifAcik] = useState(false);
+  const [teklifKitap, setTeklifKitap] = useState('');
+  const eklenebilir = koleksiyonlar.filter(c => !c.kitapIds.includes(k.id));
+  const benimKitaplar = kitaplar.filter(x => x.sahip === 'me' && x.durum !== 'satildi');
+  const ortak = kitaplar.filter(x => x.baslik === k.baslik && x.id !== k.id);
+
+  return (
+    <motion.div className="modal-bg" onClick={onKapat}
+      initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.25}}>
+      <motion.div className="modal" onClick={e=>e.stopPropagation()}
+        initial={{opacity:0, scale:.96, y:14}} animate={{opacity:1, scale:1, y:0}} exit={{opacity:0, scale:.96, y:14}}
+        transition={{duration:.35, ease:[.2,.8,.2,1]}}>
+        <div className="modal-body">
+          <Kapak k={k}/>
+          <div className="detay-metin">
+            <div className="etiket">{sahipAdi(k.sahip, profil)} · {k.tur}</div>
+            <h2 className="detay-baslik">{k.baslik}</h2>
+            <div className="yazar">{k.yazar}{k.sayfa ? ` · ${k.sayfa} sayfa` : ''}</div>
+            <div className="yildiz">{yildizlar(k.puan)}</div>
+            <blockquote className="alinti">“{k.not}”</blockquote>
+
+            {ortak.length > 0 && (
+              <div className="ortak">Bu kitabı da okuyanlar: {ortak.map(x => sahipAdi(x.sahip, profil)).join(', ')}</div>
+            )}
+
+            <div className="eylemler">
+              <button className="btn-ghost" onClick={onBegen}>{begendi ? '♥ Beğenildi' : '♡ Beğen'}</button>
+              {!benim && <button className="btn-ghost" onClick={onKaydet}>{kayitli ? '✓ Kaydedildi' : '+ Kaydet'}</button>}
+              {!benim && <button className="btn-gold" onClick={onSor}>Sahibine sor</button>}
+              {!benim && k.durum === 'takas' && (
+                <button className="btn-ghost" onClick={()=>setTeklifAcik(v=>!v)}>Takas teklif et</button>
+              )}
+            </div>
+
+            {!benim && teklifAcik && (
+              <div className="detay-satir">
+                {benimKitaplar.length === 0 ? (
+                  <span className="ipucu">Takas için raftan teklif edebileceğin bir kitap yok.</span>
+                ) : (
+                  <>
+                    <select value={teklifKitap} onChange={e=>setTeklifKitap(e.target.value)}>
+                      <option value="">Kendi kitabını seç...</option>
+                      {benimKitaplar.map(x => <option key={x.id} value={x.id}>{x.baslik}</option>)}
+                    </select>
+                    <button className="btn-gold" disabled={!teklifKitap}
+                      onClick={()=>onTeklif(Number(teklifKitap))}>Teklifi gönder</button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {benim && (
+              <div className="detay-satir">
+                <select value={durum} onChange={e=>setDurum(e.target.value)}>
+                  <option value="vitrin">Vitrin</option>
+                  <option value="satilik">Satılık</option>
+                  <option value="takas">Takas</option>
+                  <option value="satildi">Satıldı</option>
+                </select>
+                {durum==='satilik' && (
+                  <input type="number" min="0" value={fiyat} onChange={e=>setFiyat(e.target.value)} placeholder="Fiyat ₺" style={{width:110}}/>
+                )}
+                <button className="btn-ghost" onClick={()=>onGuncelle({durum, fiyat: durum==='satilik' ? (Number(fiyat)||0) : 0})}>Durumu güncelle</button>
+              </div>
+            )}
+
+            {benim && eklenebilir.length > 0 && (
+              <div className="detay-satir">
+                <select value="" onChange={e=>{ if(e.target.value) onKoleksiyonaEkle(e.target.value); }}>
+                  <option value="">Koleksiyona ekle...</option>
+                  {eklenebilir.map(c => <option key={c.id} value={c.id}>{c.ad}</option>)}
+                </select>
+              </div>
+            )}
+
+            {benim && (
+              <>
+                <div className="etiket">Okuma notları</div>
+                <div className="detay-satir">
+                  <input value={not} onChange={e=>setNot(e.target.value)} placeholder="Aklında kalan bir şey yaz..." style={{flex:1}}/>
+                  <button className="btn-ghost" onClick={()=>{ if(not.trim()){ onNotEkle(not.trim()); setNot(''); } }}>Ekle</button>
+                </div>
+                {(k.notlar||[]).length > 0 && (
+                  <div className="not-liste">{(k.notlar||[]).map((n,i) => <div key={i}>{n}</div>)}</div>
+                )}
+              </>
+            )}
+
+            {benim && <div className="eylemler"><button className="btn-ghost" onClick={onSil}>Raftan kaldır</button></div>}
+            <button className="kapat" onClick={onKapat}>Kapat</button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function ProfilModal({profil, onKapat, onKaydet}){
+  const [f, setF] = useState(profil);
+  const guncelle = (alan, deger) => setF(p => ({...p, [alan]: deger}));
+  function gonder(e){
+    e.preventDefault();
+    if(!f.ad.trim()) return;
+    onKaydet({...f, ad: f.ad.trim(), hedef: Number(f.hedef) || 24});
+  }
+  return (
+    <motion.div className="modal-bg" onClick={onKapat}
+      initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.25}}>
+      <motion.form className="modal form" onClick={e=>e.stopPropagation()} onSubmit={gonder}
+        initial={{opacity:0, scale:.96, y:14}} animate={{opacity:1, scale:1, y:0}} exit={{opacity:0, scale:.96}}
+        transition={{duration:.35, ease:[.2,.8,.2,1]}}>
+        <h2 className="detay-baslik">Profili düzenle</h2>
+        <label>Ad
+          <input value={f.ad} onChange={e=>guncelle('ad', e.target.value)} required />
+        </label>
+        <label>Kullanıcı adı
+          <input value={f.kullanici} onChange={e=>guncelle('kullanici', e.target.value)} />
+        </label>
+        <label>Biyografi
+          <textarea rows="3" value={f.bio} onChange={e=>guncelle('bio', e.target.value)} />
+        </label>
+        <label>2026 okuma hedefi (kitap)
+          <input type="number" min="1" value={f.hedef} onChange={e=>guncelle('hedef', e.target.value)} />
+        </label>
+        <div className="eylemler">
+          <button type="button" className="btn-ghost" onClick={onKapat}>Vazgeç</button>
+          <button type="submit" className="btn-gold">Kaydet</button>
+        </div>
+      </motion.form>
+    </motion.div>
+  );
+}
+
+function EkleModal({onKapat, onEkle, onBildir}){
+  const [f, setF] = useState({
+    baslik:'', yazar:'', tur:'Roman', renk:RENKLER[0], durum:'vitrin', fiyat:'', kapak:'', not:'', puan:4, sayfa:'',
+  });
+  const [isbn, setIsbn] = useState('');
+  const [aranan, setAranan] = useState('');
+  const [sonuclar, setSonuclar] = useState([]);
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const guncelle = (alan, deger) => setF(p => ({...p, [alan]: deger}));
+
+  // Google Books cevabını formdaki alanlara çevirir
+  function kitapDoldur(v){
+    const kategori = (v.categories || []).join(' ').toLowerCase();
+    const tur = kategori.includes('philosoph') ? 'Felsefe'
+      : kategori.includes('science fiction') ? 'Bilim Kurgu'
+      : kategori.includes('science') ? 'Bilim'
+      : kategori.includes('classic') ? 'Klasikler'
+      : 'Roman';
+    const kapak = v.imageLinks && v.imageLinks.thumbnail ? v.imageLinks.thumbnail.replace('http://','https://') : '';
+    setF(p => ({...p,
+      baslik: v.title || p.baslik,
+      yazar: (v.authors || []).join(', ') || p.yazar,
+      tur, kapak,
+      sayfa: v.pageCount ? String(v.pageCount) : p.sayfa,
+    }));
+    setSonuclar([]);
+    onBildir('Kitap bilgileri dolduruldu');
+  }
+
+  async function googleAra(sorgu){
+    setYukleniyor(true);
+    try{
+      const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=5&q=' + encodeURIComponent(sorgu));
+      const veri = await r.json();
+      const liste = (veri.items || []).map(i => i.volumeInfo);
+      if(liste.length === 0){
+        onBildir('Sonuç bulunamadı. Bilgileri elle girebilirsin.');
+        setSonuclar([]);
+      } else if(liste.length === 1 || sorgu.startsWith('isbn:')){
+        kitapDoldur(liste[0]);
+      } else {
+        setSonuclar(liste);
+      }
+    }catch(e){
+      // Servise ulaşılamazsa demo veriye düş
+      const demo = ISBN_DB[isbn.replace(/[-\s]/g,'')];
+      if(demo && sorgu.startsWith('isbn:')){
+        setF(p => ({...p, baslik:demo.baslik, yazar:demo.yazar, tur:demo.tur, sayfa:String(demo.sayfa), renk:demo.renk}));
+        onBildir('Servise ulaşılamadı, demo veri kullanıldı');
+      } else {
+        onBildir('Servise ulaşılamadı. Bilgileri elle girebilirsin.');
+      }
+    }finally{
+      setYukleniyor(false);
+    }
+  }
+
+  function isbnGetir(){
+    const temiz = isbn.replace(/[-\s]/g,'');
+    if(!temiz) return;
+    googleAra('isbn:' + temiz);
+  }
+  function baslikAra(){
+    if(!aranan.trim()) return;
+    googleAra('intitle:' + aranan.trim());
+  }
+
+  function gonder(e){
+    e.preventDefault();
+    if(!f.baslik.trim() || !f.yazar.trim()) return;
+    onEkle({
+      ...f,
+      id: Date.now(),
+      sahip: 'me',
+      fiyat: f.durum==='satilik' ? (Number(f.fiyat) || 0) : 0,
+      puan: Number(f.puan),
+      sayfa: Number(f.sayfa) || 0,
+      okundu: true,
+      yil: 2026,
+      notlar: [],
+    });
+  }
+
+  return (
+    <motion.div className="modal-bg" onClick={onKapat}
+      initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.25}}>
+      <motion.form className="modal form" onClick={e=>e.stopPropagation()} onSubmit={gonder}
+        initial={{opacity:0, scale:.96, y:14}} animate={{opacity:1, scale:1, y:0}} exit={{opacity:0, scale:.96}}
+        transition={{duration:.35, ease:[.2,.8,.2,1]}}>
+        <h2 className="detay-baslik">Rafa kitap ekle</h2>
+        <div className="form-grid">
+          <label className="tam">ISBN ile bilgileri getir
+            <div className="isbn-satir">
+              <input value={isbn} onChange={e=>setIsbn(e.target.value)} placeholder="Örnek: 9780141439518" />
+              <button type="button" className="btn-ghost" onClick={isbnGetir} disabled={yukleniyor}>
+                {yukleniyor ? 'Aranıyor...' : 'Bilgileri getir'}
+              </button>
+            </div>
+          </label>
+          <label className="tam">Kitap adı ile ara
+            <div className="isbn-satir">
+              <input value={aranan} onChange={e=>setAranan(e.target.value)}
+                onKeyDown={e=>{ if(e.key==='Enter'){ e.preventDefault(); baslikAra(); } }}
+                placeholder="Örnek: Dune" />
+              <button type="button" className="btn-ghost" onClick={baslikAra} disabled={yukleniyor}>Ara</button>
+            </div>
+            {sonuclar.length > 0 && (
+              <div className="not-liste" style={{marginTop:8}}>
+                {sonuclar.map((v,i) => (
+                  <button type="button" key={i} className="sonuc" onClick={()=>kitapDoldur(v)}>
+                    {v.imageLinks && v.imageLinks.thumbnail
+                      ? <img src={v.imageLinks.thumbnail.replace('http://','https://')} alt="" />
+                      : <span className="sonuc-kapak-yok" />}
+                    <span><strong>{v.title}</strong><small>{(v.authors||[]).join(', ')}</small></span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="ipucu">Kapak, bilgi servisinden otomatik gelir. Gelmezse renkli kapak kullanılır.</span>
+          </label>
+          <label>Kitap adı
+            <input value={f.baslik} onChange={e=>guncelle('baslik', e.target.value)} required />
+          </label>
+          <label>Yazar
+            <input value={f.yazar} onChange={e=>guncelle('yazar', e.target.value)} required />
+          </label>
+          <label>Tür
+            <select value={f.tur} onChange={e=>guncelle('tur', e.target.value)}>
+              {TURLER.map(t => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+          <label>Sayfa sayısı
+            <input type="number" min="0" value={f.sayfa} onChange={e=>guncelle('sayfa', e.target.value)} />
+          </label>
+          <label>Durum
+            <select value={f.durum} onChange={e=>guncelle('durum', e.target.value)}>
+              <option value="vitrin">Vitrin</option>
+              <option value="satilik">Satılık</option>
+              <option value="takas">Takas</option>
+            </select>
+          </label>
+          {f.durum==='satilik' && (
+            <label>Fiyat (₺)
+              <input type="number" min="0" value={f.fiyat} onChange={e=>guncelle('fiyat', e.target.value)} />
+            </label>
+          )}
+          <label>Puan
+            <select value={f.puan} onChange={e=>guncelle('puan', e.target.value)}>
+              {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="tam">Kapak URL (isteğe bağlı)
+            <input value={f.kapak} onChange={e=>guncelle('kapak', e.target.value)} />
+          </label>
+          <label className="tam">Kişisel not
+            <textarea rows="3" value={f.not} onChange={e=>guncelle('not', e.target.value)} />
+          </label>
+          <div className="renk-sec tam">
+            <span>Kapak rengi</span>
+            {RENKLER.map(c => (
+              <button type="button" key={c} className={`renk ${f.renk===c?'aktif':''}`}
+                style={{background:c}} onClick={()=>guncelle('renk', c)} />
+            ))}
+          </div>
+        </div>
+        <div className="eylemler">
+          <button type="button" className="btn-ghost" onClick={onKapat}>Vazgeç</button>
+          <button type="submit" className="btn-gold">Rafa ekle</button>
+        </div>
+      </motion.form>
+    </motion.div>
+  );
+}
+
+function SergiModu({liste, onAc, onKapat}){
+  const [i, setI] = useState(0);
+  const n = liste.length;
+  const kilit = useRef(false);
+  const basX = useRef(0);
+  const ITEM = 240, GAP = 80, STEP = ITEM + GAP;
+
+  // Sınırları aşmadan bir kitap ileri/geri
+  function ileri(){ setI(x => Math.min(x + 1, Math.max(n - 1, 0))); }
+  function geri(){ setI(x => Math.max(x - 1, 0)); }
+  // Kaydırma jestlerinde art arda tetiklenmeyi önler
+  function kaydir(yon){
+    if(kilit.current || n === 0) return;
+    kilit.current = true;
+    yon > 0 ? ileri() : geri();
+    setTimeout(()=>{ kilit.current = false; }, 380);
+  }
+
+  useEffect(()=>{ setI(x => Math.min(x, Math.max(n - 1, 0))); }, [n]);
+
+  // Film şeridinde aktif kapak her zaman ortada kalsın
+  const seritRef = useRef(null);
+  const aktifRef = useRef(null);
+  useEffect(()=>{
+    const el = seritRef.current, t = aktifRef.current;
+    if(el && t){
+      el.scrollTo({left: t.offsetLeft - el.clientWidth / 2 + t.clientWidth / 2, behavior:'smooth'});
+    }
+  }, [i, n]);
+
+  useEffect(()=>{
+    const f = e => {
+      if(e.key==='Escape') onKapat();
+      if(e.key==='ArrowRight') kaydir(1);
+      if(e.key==='ArrowLeft') kaydir(-1);
+    };
+    window.addEventListener('keydown', f);
+    return ()=> window.removeEventListener('keydown', f);
+  }, [n, onKapat]);
+
+  if(n === 0){
+    return (
+      <motion.div className="sergi" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+        <button className="sergi-kapat" onClick={onKapat}>✕</button>
+        <p className="bos">Sergilenecek kitap yok. Önce vitrin rafına kitap ekle.</p>
+      </motion.div>
+    );
+  }
+
+  const aktifIndex = Math.min(i, n - 1);
+  const k = liste[aktifIndex];
+
+  return (
+    <motion.div className="sergi" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.4}}>
+      <button className="sergi-kapat" onClick={onKapat}>✕</button>
+
+      <div className="sergi-raf"
+        onPointerDown={e => { basX.current = e.clientX; }}
+        onPointerUp={e => { const d = e.clientX - basX.current; if(Math.abs(d) > 50) kaydir(d < 0 ? 1 : -1); }}
+        onWheel={e => { const d = e.deltaY || e.deltaX; if(Math.abs(d) > 10) kaydir(d > 0 ? 1 : -1); }}>
+        <motion.div className="sergi-iz" style={{width: n * STEP}}
+          animate={{x: -aktifIndex * STEP}} transition={{type:'spring', stiffness:240, damping:30}}>
+          {liste.map((kk, j) => {
+            const aktif = j === aktifIndex;
+            return (
+              <div key={kk.id} className="sergi-slot" style={{left: j * STEP, width: ITEM}}
+                onClick={()=> aktif ? onAc(kk) : setI(j)}>
+                <motion.div style={{width:'100%'}}
+                  animate={{
+                    scale: aktif ? 1.06 : 0.84,
+                    opacity: aktif ? 1 : 0.45,
+                    filter: aktif ? 'brightness(1)' : 'brightness(0.28) saturate(0.5)',
+                  }}
+                  transition={{duration:.5, ease:[.2,.7,.2,1]}}>
+                  <div className="kitap" style={{'--glow':kk.renk}}>
+                    <Kapak k={kk}/>
+                    <div className="kitap-info">
+                      <div className="ki-baslik">{kk.baslik}</div>
+                      <div className="ki-yazar">{kk.yazar}</div>
+                      <div className="yildiz">{yildizlar(kk.puan)}</div>
+                      <div className="ki-not">“{kk.not}”</div>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            );
+          })}
+        </motion.div>
+      </div>
+
+      <div className="sergi-serit" ref={seritRef}>
+        {liste.map((kk, j) => (
+          <button key={kk.id} ref={j === aktifIndex ? aktifRef : null}
+            className={`serit-oge ${j === aktifIndex ? 'aktif' : ''}`} onClick={()=>setI(j)}
+            aria-label={kk.baslik}>
+            <span className="serit-kapak"
+              style={{background: kk.kapak ? `url(${kk.kapak}) center/cover` : `linear-gradient(160deg, ${kk.renk}, #0A0A0C)`}}/>
+          </button>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+function Mesajlar({mesajlar, setMesajlar, goruldu, kitaplar, aktif, setAktif, onAc, cevapVer}){
+  const [metin, setMetin] = useState('');
+  const kisiler = KISI_IDLERI.map(id => KULLANICI[id]);
+  const mesajListesi = aktif ? (mesajlar[aktif] || []) : [];
+  const okunmamis = id => (mesajlar[id] || []).slice(goruldu[id] || 0).filter(m => m.from !== 'me').length;
+
+  function gonder(e){
+    e.preventDefault();
+    if(!metin.trim() || !aktif) return;
+    setMesajlar(p => ({...p, [aktif]: [...(p[aktif]||[]), {from:'me', metin: metin.trim()}]}));
+    setMetin('');
+    cevapVer(aktif);
+  }
+
+  return (
+    <div className="dm">
+      <aside className="dm-liste">
+        <div className="dm-baslik">Mesajlar</div>
+        {kisiler.map(k => {
+          const son = (mesajlar[k.id] || []).slice(-1)[0];
+          const u = okunmamis(k.id);
+          return (
+            <button key={k.id} className={`dm-kisi ${aktif===k.id?'aktif':''}`} onClick={()=>setAktif(k.id)}>
+              <div className="avatar kucuk">{k.ad[0]}</div>
+              <div>
+                <div className="isim">{k.ad}{u > 0 && <span className="rozet">{u}</span>}</div>
+                <div className="onizleme">
+                  {son ? (son.kitapId ? '📖 Kitap paylaştı' : son.teklif ? '⇄ Takas teklifi' : son.metin) : 'Henüz mesaj yok'}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </aside>
+
+      <section className="dm-sohbet">
+        {!aktif ? (
+          <div className="bos">Bir sohbet seç.</div>
+        ) : (
+          <>
+            <div className="sohbet-baslik">
+              {KULLANICI[aktif].ad}<span>{KULLANICI[aktif].kullanici}</span>
+            </div>
+            <div className="mesaj-alani">
+              {mesajListesi.map((m, i) => {
+                const kitap = m.kitapId ? kitaplar.find(x => x.id === m.kitapId) : null;
+                const benimK = m.teklif ? kitaplar.find(x => x.id === m.teklif.benimId) : null;
+                const hedefK = m.teklif ? kitaplar.find(x => x.id === m.teklif.hedefId) : null;
+                return (
+                  <motion.div key={i} className={`satir ${m.from==='me'?'benim':''}`}
+                    initial={{opacity:0, y:8}} animate={{opacity:1, y:0}} transition={{duration:.35}}>
+                    <div className="baloncuk">
+                      {m.metin && <div>{m.metin}</div>}
+                      {m.kitapId && (kitap ? <MiniKitap k={kitap} onAc={onAc}/> : <em>Kitap kaldırıldı</em>)}
+                      {m.teklif && (
+                        <div className="teklif">
+                          <div className="teklif-baslik">Takas teklifi</div>
+                          <div className="teklif-kitaplar">
+                            {benimK && <MiniKitap k={benimK} onAc={onAc}/>}
+                            <span>⇄</span>
+                            {hedefK && <MiniKitap k={hedefK} onAc={onAc}/>}
+                          </div>
+                          <div className={`durum-pill ${m.teklif.durum}`}>{DURUM_ETIKET[m.teklif.durum]}</div>
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+            <form className="mesaj-form" onSubmit={gonder}>
+              <input value={metin} onChange={e=>setMetin(e.target.value)} placeholder="Mesaj yaz..." />
+              <button className="btn-gold" type="submit">Gönder</button>
+            </form>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* ---------- Uygulama ---------- */
+function App(){
+  const [kitaplar, setKitaplar] = useState(() => yukle('vitrin-kitaplar-v3', SEED_KITAP));
+  const [mesajlar, setMesajlar] = useState(() => yukle('vitrin-mesajlar', SEED_MESAJ));
+  const [begeniler, setBegeniler] = useState(() => yukle('vitrin-begeni', []));
+  const [kayitli, setKayitli] = useState(() => yukle('vitrin-kayit', []));
+  const [koleksiyonlar, setKoleksiyonlar] = useState(() => yukle('vitrin-koleksiyon', SEED_KOLEKSIYON));
+  const [goruldu, setGoruldu] = useState(() => yukle('vitrin-goruldu', SEED_GORULDU));
+  const [profil, setProfil] = useState(() => yukle('vitrin-profil-v2', SEED_PROFIL));
+  const [vitrinSira, setVitrinSira] = useState(() => yukle('vitrin-sira', [1,2,3,4]));
+  const [tema, setTema] = useState(() => yukle('vitrin-tema', 'altin'));
+  const [gorunum, setGorunum] = useState(hashGorunum);
+  const [seciliId, setSeciliId] = useState(null);
+  const [ekleAcik, setEkleAcik] = useState(false);
+  const [profilAcik, setProfilAcik] = useState(false);
+  const [sergiAcik, setSergiAcik] = useState(false);
+  const [aktifKisi, setAktifKisi] = useState(null);
+  const [bildirim, setBildirim] = useState('');
+
+  const secili = seciliId ? kitaplar.find(k => k.id === seciliId) : null;
+  const vitrinListe = sirala(kitaplar.filter(k => k.sahip==='me' && k.durum==='vitrin'), vitrinSira);
+  const ac = k => setSeciliId(k.id);
+
+  useEffect(()=>{ kaydet('vitrin-kitaplar-v3', kitaplar); }, [kitaplar]);
+  useEffect(()=>{ kaydet('vitrin-mesajlar', mesajlar); }, [mesajlar]);
+  useEffect(()=>{ kaydet('vitrin-begeni', begeniler); }, [begeniler]);
+  useEffect(()=>{ kaydet('vitrin-kayit', kayitli); }, [kayitli]);
+  useEffect(()=>{ kaydet('vitrin-koleksiyon', koleksiyonlar); }, [koleksiyonlar]);
+  useEffect(()=>{ kaydet('vitrin-goruldu', goruldu); }, [goruldu]);
+  useEffect(()=>{ kaydet('vitrin-profil-v2', profil); }, [profil]);
+  useEffect(()=>{ kaydet('vitrin-sira', vitrinSira); }, [vitrinSira]);
+  useEffect(()=>{ kaydet('vitrin-tema', tema); }, [tema]);
+
+  // Tema: CSS değişkenlerine uygula
+  useEffect(()=>{
+    const t = TEMALAR[tema];
+    const st = document.documentElement.style;
+    st.setProperty('--gold', t.c);
+    st.setProperty('--gold-grad', t.g);
+  }, [tema]);
+
+  // Sayfa adresi ile görünüm eşleşmesi
+  useEffect(()=>{
+    const f = () => setGorunum(hashGorunum());
+    window.addEventListener('hashchange', f);
+    return ()=> window.removeEventListener('hashchange', f);
+  }, []);
+  useEffect(()=>{
+    if(!window.location.hash.startsWith('#/'+gorunum)){
+      try{ history.replaceState(null, '', '#/'+gorunum); }catch(e){}
+    }
+  }, [gorunum]);
+
+  // Sohbet açıkken gelen mesajlar görülmüş sayılır
+  useEffect(()=>{
+    if(gorunum==='mesajlar' && aktifKisi){
+      setGoruldu(p => ({...p, [aktifKisi]: (mesajlar[aktifKisi]||[]).length}));
+    }
+  }, [gorunum, aktifKisi, mesajlar]);
+
+  useEffect(()=>{
+    if(!bildirim) return;
+    const t = setTimeout(()=>setBildirim(''), 2200);
+    return ()=> clearTimeout(t);
+  }, [bildirim]);
+
+  const toplamOkunmamis = KISI_IDLERI.reduce((t,id) =>
+    t + (mesajlar[id]||[]).slice(goruldu[id]||0).filter(m => m.from !== 'me').length, 0);
+
+  function cevapVer(kisi){
+    setTimeout(()=>{
+      setMesajlar(p => ({
+        ...p,
+        [kisi]: [...(p[kisi]||[]), {from:kisi, metin: CEVAPLAR[Math.floor(Math.random()*CEVAPLAR.length)]}],
+      }));
+    }, 1200);
+  }
+  function begenToggle(id){
+    setBegeniler(p => p.includes(id) ? p.filter(x => x!==id) : [...p, id]);
+  }
+  function kayitToggle(id){
+    const var_mi = kayitli.includes(id);
+    setKayitli(p => var_mi ? p.filter(x => x!==id) : [...p, id]);
+    setBildirim(var_mi ? 'Kayıttan çıkarıldı' : 'Kaydettiklerine eklendi');
+  }
+  function ekle(k){
+    setKitaplar(p => [k, ...p]);
+    setVitrinSira(p => [...p, k.id]);
+    setEkleAcik(false);
+    setBildirim('Kitap rafına eklendi');
+  }
+  function guncelle(id, degisiklik){
+    setKitaplar(p => p.map(k => k.id===id ? {...k, ...degisiklik} : k));
+    setBildirim('Durum güncellendi');
+  }
+  function notEkle(id, metin){
+    setKitaplar(p => p.map(k => k.id===id ? {...k, notlar:[...(k.notlar||[]), metin]} : k));
+  }
+  function sil(id){
+    setKitaplar(p => p.filter(k => k.id !== id));
+    setKoleksiyonlar(p => p.map(c => ({...c, kitapIds: c.kitapIds.filter(x => x!==id)})));
+    setKayitli(p => p.filter(x => x!==id));
+    setSeciliId(null);
+    setBildirim('Kitap raftan kaldırıldı');
+  }
+  function koleksiyonaEkle(cid, kid){
+    setKoleksiyonlar(p => p.map(c =>
+      c.id===cid && !c.kitapIds.includes(kid) ? {...c, kitapIds: [...c.kitapIds, kid]} : c));
+    setBildirim('Koleksiyona eklendi');
+  }
+  function koleksiyonOlustur(ad){
+    setKoleksiyonlar(p => [...p, {id:'c'+Date.now(), ad, kitapIds:[]}]);
+    setBildirim('Koleksiyon oluşturuldu');
+  }
+  function sor(k){
+    setMesajlar(p => ({
+      ...p,
+      [k.sahip]: [...(p[k.sahip]||[]), {from:'me', kitapId:k.id, metin:'Bu kitap hakkında konuşabilir miyiz?'}],
+    }));
+    setAktifKisi(k.sahip);
+    setSeciliId(null);
+    setGorunum('mesajlar');
+    cevapVer(k.sahip);
+  }
+  function teklifGonder(hedef, benimId){
+    const tid = 't' + Date.now();
+    const kisi = hedef.sahip;
+    setMesajlar(p => ({
+      ...p,
+      [kisi]: [...(p[kisi]||[]), {from:'me', id:tid, teklif:{benimId, hedefId:hedef.id, durum:'beklemede'}}],
+    }));
+    setAktifKisi(kisi);
+    setSeciliId(null);
+    setGorunum('mesajlar');
+    setTimeout(()=>{
+      const kabul = Math.random() < 0.7;
+      setMesajlar(p => ({
+        ...p,
+        [kisi]: [
+          ...(p[kisi]||[]).map(m => m.id===tid ? {...m, teklif:{...m.teklif, durum: kabul ? 'kabul' : 'red'}} : m),
+          {from:kisi, metin: kabul ? 'Teklifin uygun, anlaşalım!' : 'Bu sefer olmaz, teşekkürler.'},
+        ],
+      }));
+    }, 2000);
+  }
+  function paylas(){
+    const link = window.location.href.split('#')[0] + '#/vitrin/' + profil.ad.toLowerCase().split(' ')[0];
+    const bitti = () => setBildirim('Bağlantı kopyalandı');
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(link).then(bitti, () => setBildirim('Bağlantı: ' + link));
+    } else {
+      setBildirim('Bağlantı: ' + link);
+    }
+  }
+
+  const navlar = [['kesif','Keşif','🔍'],['vitrin','Vitrinim','🏛'],['mesajlar','Mesajlar','💬']];
+
+  return (
+    <>
+      <header className="nav">
+        <div className="logo">Vitrin</div>
+        <nav className="navlinks">
+          {navlar.map(([k,l]) => (
+            <button key={k} className={gorunum===k?'aktif':''} onClick={()=>setGorunum(k)}>
+              {l}{k==='mesajlar' && toplamOkunmamis > 0 && <span className="rozet">{toplamOkunmamis}</span>}
+            </button>
+          ))}
+        </nav>
+        <button className="btn-gold" onClick={()=>setEkleAcik(true)}>+ Kitap Ekle</button>
+      </header>
+
+      <AnimatePresence mode="wait">
+        <motion.main key={gorunum} className="ana"
+          initial={{opacity:0, y:16}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-10}}
+          transition={{duration:.35, ease:[.2,.7,.2,1]}}>
+          {gorunum==='kesif' && <Kesif kitaplar={kitaplar} onAc={ac}/>}
+          {gorunum==='vitrin' && (
+            <Vitrin kitaplar={kitaplar} profil={profil} vitrinListe={vitrinListe} koleksiyonlar={koleksiyonlar}
+              kayitli={kayitli} tema={tema} onTema={setTema} onAc={ac}
+              onProfilAc={()=>setProfilAcik(true)} onSergi={()=>setSergiAcik(true)} onPaylas={paylas}
+              onKoleksiyonOlustur={koleksiyonOlustur} onSira={setVitrinSira}/>
+          )}
+          {gorunum==='mesajlar' && (
+            <Mesajlar mesajlar={mesajlar} setMesajlar={setMesajlar} goruldu={goruldu} kitaplar={kitaplar}
+              aktif={aktifKisi} setAktif={setAktifKisi} onAc={ac} cevapVer={cevapVer}/>
+          )}
+        </motion.main>
+      </AnimatePresence>
+
+      <nav className="altmenu">
+        {navlar.map(([k,l,ik]) => (
+          <button key={k} className={gorunum===k?'aktif':''} onClick={()=>setGorunum(k)}>
+            <span style={{fontSize:'1.1rem'}}>{ik}</span>
+            {l}{k==='mesajlar' && toplamOkunmamis > 0 && <span className="rozet">{toplamOkunmamis}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <AnimatePresence>
+        {secili && (
+          <Detay key={secili.id} k={secili} kitaplar={kitaplar} profil={profil}
+            begendi={begeniler.includes(secili.id)}
+            kayitli={kayitli.includes(secili.id)}
+            koleksiyonlar={koleksiyonlar}
+            onBegen={()=>begenToggle(secili.id)}
+            onKaydet={()=>kayitToggle(secili.id)}
+            onKoleksiyonaEkle={cid=>koleksiyonaEkle(cid, secili.id)}
+            onGuncelle={d=>guncelle(secili.id, d)}
+            onNotEkle={m=>notEkle(secili.id, m)}
+            onTeklif={benimId=>teklifGonder(secili, benimId)}
+            onKapat={()=>setSeciliId(null)}
+            onSor={()=>sor(secili)}
+            onSil={()=>sil(secili.id)}/>
+        )}
+        {sergiAcik && <SergiModu key="sergi" liste={vitrinListe} onAc={ac} onKapat={()=>setSergiAcik(false)}/>}
+        {profilAcik && (
+          <ProfilModal key="profil" profil={profil} onKapat={()=>setProfilAcik(false)}
+            onKaydet={p=>{ setProfil(p); setProfilAcik(false); setBildirim('Profil güncellendi'); }}/>
+        )}
+        {ekleAcik && (
+          <EkleModal key="ekle" onKapat={()=>setEkleAcik(false)} onEkle={ekle} onBildir={setBildirim}/>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {bildirim && (
+          <motion.div key="toast" className="toast"
+            initial={{opacity:0, y:18}} animate={{opacity:1, y:0}} exit={{opacity:0, y:18}}
+            transition={{duration:.35}}>
+            {bildirim}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
